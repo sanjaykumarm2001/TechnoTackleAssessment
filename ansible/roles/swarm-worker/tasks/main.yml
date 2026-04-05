@@ -1,0 +1,11 @@
+- name: Fetch token from master
+  fetch:
+    src: /tmp/worker_token
+    dest: /tmp/worker_token
+    flat: yes
+  delegate_to: "{{ groups['master'][0] }}"
+
+- name: Join swarm
+  shell: >
+    docker swarm join --token {{ lookup('file', '/tmp/worker_token') }}
+    {{ hostvars[groups['master'][0]].private_ip }}:2377

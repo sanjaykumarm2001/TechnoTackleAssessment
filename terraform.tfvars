@@ -1,0 +1,8 @@
+ami = "ami-070e5bd3ff10324f8"
+key_name = "docker_swarm"
+db_user = "postgres"
+db_password = "87bseR9GtQmwXR8A"
+instance_type = "t3.micro"
+instance_class = "db.t4g.micro"
+db_name = "assdb"
+region = "ap-south-2"

@@ -1,0 +1,44 @@
+- name: Create app directory
+  file:
+    path: /home/ubuntu/app
+    state: directory
+
+- name: Copy docker stack file
+  copy:
+    src: docker-stack.yml
+    dest: /home/ubuntu/app/docker-stack.yml
+
+- name: Copy nginx config
+  copy:
+    src: nginx.conf
+    dest: /home/ubuntu/app/nginx.conf
+
+- name: Copy prometheus config
+  copy:
+    src: prometheus.yml
+    dest: /home/ubuntu/app/prometheus.yml
+
+- name: Copy alertmanager config
+  copy:
+    src: alertmanager.yml
+    dest: /home/ubuntu/app/alertmanager.yml
+
+- name: Login to Docker Hub
+  shell: |
+    echo "{{ docker_password }}" | docker login -u "{{ docker_username }}" --password-stdin
+
+- name: Pull latest images
+  shell: |
+    docker pull yourdockerhub/backend:latest
+    docker pull yourdockerhub/frontend:latest
+
+- name: Deploy stack
+  shell: |
+    docker stack deploy -c /home/ubuntu/app/docker-stack.yml app
+
+- name: Verify services
+  shell: docker service ls
+  register: output
+
+- debug:
+    var: output.stdout
