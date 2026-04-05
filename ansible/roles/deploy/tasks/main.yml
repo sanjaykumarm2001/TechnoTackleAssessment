@@ -2,6 +2,9 @@
   file:
     path: /home/ubuntu/app
     state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: '0755'
 
 - name: Copy docker stack file
   copy:
@@ -23,21 +26,19 @@
     src: alertmanager.yml
     dest: /home/ubuntu/app/alertmanager.yml
 
+- name: Copy alert rules
+  copy:
+    src: alert.rules.yml
+    dest: /home/ubuntu/app/alert.rules.yml
+
 - name: Login to Docker Hub
-  shell: |
-    echo "{{ docker_password }}" | docker login -u "{{ docker_username }}" --password-stdin
+  shell: echo "{{ docker_password }}" | docker login -u "{{ docker_username }}" --password-stdin
 
-- name: Pull latest images
-  shell: |
-    docker pull yourdockerhub/backend:latest
-    docker pull yourdockerhub/frontend:latest
-
-- name: Deploy stack
-  shell: |
-    docker stack deploy -c /home/ubuntu/app/docker-stack.yml app
+- name: Deploy Docker Stack
+  command: docker stack deploy -c /home/ubuntu/app/docker-stack.yml app
 
 - name: Verify services
-  shell: docker service ls
+  command: docker service ls
   register: output
 
 - debug:

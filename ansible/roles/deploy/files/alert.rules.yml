@@ -1,0 +1,43 @@
+groups:
+- name: node-alerts
+  rules:
+
+  - alert: HighCPUUsage
+    expr: 100 - (avg by(instance)(rate(node_cpu_seconds_total{mode="idle"}[1m])) * 100) > 80
+    for: 1m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High CPU Usage detected on {{ $labels.instance }}"
+
+  - alert: HighMemoryUsage
+    expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 80
+    for: 1m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High Memory Usage on {{ $labels.instance }}"
+
+  - alert: NodeDown
+    expr: up == 0
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Instance {{ $labels.instance }} is DOWN"
+
+  - alert: ContainerHighCPU
+    expr: rate(container_cpu_usage_seconds_total[1m]) * 100 > 80
+    for: 1m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Container High CPU usage"
+
+  - alert: ContainerDown
+    expr: container_last_seen < (time() - 60)
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Container not responding"

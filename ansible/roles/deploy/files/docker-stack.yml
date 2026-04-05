@@ -25,33 +25,40 @@ services:
       - "80:80"
       - "443:443"
     volumes:
-      - /home/ubuntu/app/nginx.conf:/etc/nginx/nginx.conf
-      - /home/ubuntu/app/etc/letsencrypt:/etc/letsencrypt
+      - /home/ubuntu/app/nginx.conf:/etc/nginx/nginx.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
     networks:
       - app-network
     deploy:
       replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+      restart_policy:
+        condition: on-failure
 
   prometheus:
     image: prom/prometheus
     volumes:
-      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - /home/ubuntu/app/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - /home/ubuntu/app/alert.rules.yml:/etc/prometheus/alert.rules.yml:ro
     networks:
       - app-network
-
-  node-exporter:
-    image: prom/node-exporter
     deploy:
-    mode: global   
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  alertmanager:
+    image: prom/alertmanager
+    volumes:
+      - /home/ubuntu/app/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
     networks:
       - app-network
-
-  cadvisor:
-  image: gcr.io/cadvisor/cadvisor
-  deploy:
-    mode: global
-  networks:
-    - app-network
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
 
   grafana:
     image: grafana/grafana
@@ -59,11 +66,42 @@ services:
       - "3002:3000"
     networks:
       - app-network
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
 
-  alertmanager:
-    image: prom/alertmanager
+  node-exporter:
+    image: prom/node-exporter
+    deploy:
+      mode: global
+      restart_policy:
+        condition: on-failure
     volumes:
-      - /home/ubuntu/app/alertmanager.yml:/etc/alertmanager/alertmanager.yml
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - '--path.rootfs=/rootfs'
+    networks:
+      - app-network
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor
+    deploy:
+      mode: global
+      restart_policy:
+        condition: on-failure
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:rw
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    networks:
+      - app-network
+
 networks:
   app-network:
     driver: overlay
