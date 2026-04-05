@@ -1,0 +1,41 @@
+name: CI/CD - Swarm (Latest Tag)
+
+on:
+  push:
+    branches:
+      - master
+
+env:
+  DOCKER_USERNAME: sanjaykumar2001
+  IMAGE_BACKEND: sanjaykumar2001/backendtechnotackle:latest
+  IMAGE_FRONTEND: sanjaykumar2001/frontendtechnotackle:latest
+
+jobs:
+
+  deploy:
+    name: Build & Deploy on Swarm Manager
+    runs-on: self-hosted
+
+    steps:
+      - name: Login to Docker Hub
+        run: echo "${{ secrets.DOCKER_PASSWORD }}" | docker login -u "${DOCKER_USERNAME}" --password-stdin
+
+      - name: Build & Deploy
+        run: |
+          cd /home/ubuntu/techno/TechnoTackleAssessment
+          git pull origin master
+          cd /home/ubuntu/techno/TechnoTackleAssessment/Backend
+          docker build -t $IMAGE_BACKEND .
+          docker push $IMAGE_BACKEND
+          cd /home/ubuntu/techno/TechnoTackleAssessment/Frontend
+          docker build -t $IMAGE_FRONTEND .
+          docker push $IMAGE_FRONTEND
+          cd /home/ubuntu/app
+          export BACKEND_IMAGE=$IMAGE_BACKEND
+          export FRONTEND_IMAGE=$IMAGE_FRONTEND
+          docker pull $BACKEND_IMAGE
+          docker pull $FRONTEND_IMAGE
+          docker stack deploy -c docker-stack.yml app
+          docker service update --force app_backend
+          docker service update --force app_frontend
+          docker image prune -af
